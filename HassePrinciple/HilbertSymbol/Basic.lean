@@ -687,11 +687,74 @@ lemma odd_padic_unitPart_unitPart :
   rw [hgQ] at hz_ev
   exact ⟨z, hz_ne, hz_ev⟩
 
+--Note: this is very similiar to ```isSquare_of_zmod``` in the Lemmas file but I need the hypothesis
+--to be ```IsSquare ((residue ℤ_[p]) m)``` instead of ```IsSquare m.toZMod```.
+private lemma isSquare_of_zmod_residue {p : ℕ} [Fact (Nat.Prime p)] (hp : p ≠ 2)
+    {m : ℤ_[p]} (hm : ¬ (p : ℤ_[p]) ∣ m) (hmod : IsSquare ((residue ℤ_[p]) m)) : IsSquare m :=
+    by sorry
+
+--Note: Something weird is going on with hp2 here!
 /-- Main theorem for odd p, case v(a)=1, v(b)=0. -/
 lemma odd_padic_unitPart_mul_p_unitPart :
     hilbertSym ((unitPart (Units.mk0 a ha) : ℚ_[p]) * p) ((unitPart (Units.mk0 b hb))) =
       (legendreSym (unitPart (Units.mk0 b hb) : ℤ_[p])) := by
-  sorry
+  have hp₂ : p ≠ 2 := by sorry
+  have : hilbertSym ((unitPart (Units.mk0 a ha) : ℚ_[p]) * p) ((unitPart (Units.mk0 b hb))) =
+      hilbertSym ((unitPart (Units.mk0 a ha) : ℚ_[p])) ((unitPart (Units.mk0 b hb))) *
+      hilbertSym (p : ℚ_[p]) (unitPart (Units.mk0 b hb) : ℚ_[p]) := by
+    refine left_mul_eq_of_eq_one ?_
+    refine odd_padic_unitPart_unitPart hp₂ ha hb
+  rw [this]
+  rw [odd_padic_unitPart_unitPart hp₂ ha hb]
+  rw [Int.one_mul]
+  by_cases h₉ : legendreSym ((unitPart (Units.mk0 b hb)) : ℤ_[p]) = 1
+  · have h1 : IsSquare ((unitPart (Units.mk0 b hb)) : ℤ_[p]ˣ) := by
+      have : IsSquare ((unitPart (Units.mk0 b hb)) : ℤ_[p]) := by
+        rw [IsLocalRing.legendreSym.eq_one_iff] at h₉
+        · refine isSquare_of_zmod_residue hp₂ ?_ h₉
+          refine Irreducible.not_dvd_unit (unitPart (Units.mk0 b hb)) ?_
+          exact irreducible_p
+        · exact Units.isUnit (unitPart (Units.mk0 b hb))
+      exact Units.isSquare_coe_iff.mp this
+    have : hilbertSym (p : ℚ_[p]) (unitPart (Units.mk0 b hb) : ℚ_[p]) = 1 := by
+      obtain ⟨c, hc⟩ := h1
+      rw [hc]
+      simp only [Units.val_mul, PadicInt.coe_mul]
+      rw [← pow_two]
+      have : (p : ℚ_[p]) ≠ 0 := by
+        have hp0 : p ≠ 0 := by (expose_names; exact Ne.symm (NeZero.ne' ↑p))
+        exact Nat.cast_ne_zero.mpr hp0
+      have : ((c : ℤ_[p]) : ℚ_[p]) ≠ 0 := by
+        have hc0 : (c : ℤ_[p]) ≠ (0 : ℤ_[p]) := by
+          (expose_names; exact Ne.symm (NeZero.ne' (c : ℤ_[p])))
+        exact coe_ne_zero.mpr hc0
+      (expose_names; exact eq_one_of_right_square this_2 this)
+    exact Nat.ToInt.of_eq (id (Eq.symm this)) (id (Eq.symm h₉)) rfl
+  · have h8 : legendreSym ((unitPart (Units.mk0 b hb)) : ℤ_[p]) = -1 := by
+      refine (IsLocalRing.legendreSym.eq_neg_one_iff_not_one ?_).mpr h₉
+      exact Units.isUnit (unitPart (Units.mk0 b hb))
+    have : hilbertSym (p : ℚ_[p]) (unitPart (Units.mk0 b hb) : ℚ_[p]) = -1 := by
+      contrapose h8
+      change _ ≠ _ at h8
+      have h₃: (p : ℚ_[p]) ≠ (0 : ℚ_[p]) := by
+        rw [Nat.cast_ne_zero]
+        exact Ne.symm (NeZero.ne' p)
+      have h₄ : ↑↑(unitPart (Units.mk0 b hb)) ≠ (0 : ℚ_[p]) := by
+        refine coe_ne_zero.mpr ?_
+        simp only [ne_eq, Units.ne_zero, not_false_eq_true]
+      rw [← eq_one_iff_ne_neg_one h₃ h₄] at h8
+      have : legendreSym (unitPart (Units.mk0 b hb) : ℤ_[p]) = 1 := by
+        refine (IsLocalRing.legendreSym.eq_one_iff ?_).mpr ?_
+        · exact Units.isUnit (unitPart (Units.mk0 b hb))
+        · refine IsSquare.map (residue ℤ_[p]) ?_
+          refine Units.isSquare_coe_iff.mpr ?_
+          rw [isSquare_iff_exists_sq]
+          --obtain from hilbert symbol = 1 and rearrange
+          sorry
+      refine (Int.isUnit_ne_iff_eq_neg ?_ ?_).mpr this
+      · exact Associates.mk_eq_one.mp (congrArg Associates.mk this)
+      · exact isUnit_neg_one
+    grind
 
 /-- Main theorem for odd p, case v(a)=1, v(b)=1. -/
 lemma odd_padic_unitPart_mul_p_unitPart_mul_p :
